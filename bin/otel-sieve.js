@@ -14,8 +14,9 @@ Fail-closed sanitizer and canonicalizer for GenAI OTLP JSON.
 Usage:
   otel-sieve sanitize [file|-] [--report]
   otel-sieve check [file|-] [--report]
-  otel-sieve schema
+  otel-sieve schema [--json]
   otel-sieve --help
+  otel-sieve --version
 
 Commands:
   sanitize  Validate, redact, and write canonical JSON (default)
@@ -67,14 +68,26 @@ async function main() {
   const report = args.includes("--report");
   const positional = args.filter((arg) => !arg.startsWith("-"));
   const unknownFlags = args.filter(
-    (arg) => arg.startsWith("-") && arg !== "-" && arg !== "--report"
+    (arg) =>
+      arg.startsWith("-") &&
+      arg !== "-" &&
+      arg !== "--report" &&
+      arg !== "--json"
   );
 
   if (command === "schema") {
-    if (positional.length > 0 || unknownFlags.length > 0) {
-      throw new Error("schema does not accept a file or flags");
+    const schemaJson = args.includes("--json");
+    const schemaUnknown = args.filter(
+      (arg) => arg.startsWith("-") && arg !== "--json"
+    );
+    if (positional.length > 0 || schemaUnknown.length > 0) {
+      throw new Error("schema accepts only --json");
     }
-    process.stdout.write(`${JSON.stringify(schemaReport(), null, 2)}\n`);
+    process.stdout.write(
+      schemaJson
+        ? `${JSON.stringify(schemaReport())}\n`
+        : `${JSON.stringify(schemaReport(), null, 2)}\n`
+    );
     return;
   }
 

@@ -40,6 +40,7 @@ node bin/otel-sieve.js check traces.json --report
 
 # Inspect the exact support profile
 node bin/otel-sieve.js schema
+node bin/otel-sieve.js schema --json   # compact one-line JSON for CI
 ```
 
 Install locally to use the shorter command:

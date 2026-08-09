@@ -185,4 +185,12 @@ test("CLI check and schema commands have stable contracts", async () => {
   assert.equal(schema.profile, "genai-strict-v1");
   assert.ok(schema.supportedAttributes["gen_ai.operation.name"]);
   assert.ok(schema.unsupported.includes("protobuf"));
+
+  const schemaCli = spawnSync(
+    process.execPath,
+    [join(projectRoot, "bin", "otel-sieve.js"), "schema", "--json"],
+    { encoding: "utf8" }
+  );
+  assert.equal(schemaCli.status, 0);
+  assert.deepEqual(JSON.parse(schemaCli.stdout), schema);
 });
