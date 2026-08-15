@@ -1,10 +1,24 @@
 #!/usr/bin/env node
 
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import process from "node:process";
 import { processText, schemaReport } from "../src/otel-sieve.js";
 
-const VERSION = "0.1.0";
+function packageVersion() {
+  try {
+    const pkgPath = join(dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+    if (typeof pkg.version === "string" && pkg.version.trim()) return pkg.version.trim();
+  } catch {
+    // fall through
+  }
+  return "0.0.0";
+}
+
+const VERSION = packageVersion();
 
 function usage() {
   return `otel-sieve ${VERSION}
@@ -14,7 +28,7 @@ Fail-closed sanitizer and canonicalizer for GenAI OTLP JSON.
 Usage:
   otel-sieve sanitize [file|-] [--report]
   otel-sieve check [file|-] [--report]
-  otel-sieve schema [--json]
+  otel-sieve schema [--json|-j]
   otel-sieve --help
   otel-sieve --version
 
@@ -49,7 +63,14 @@ async function readInput(path) {
     }
     return Buffer.concat(chunks).toString("utf8");
   }
-  return readFile(path, "utf8");
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+      throw new Error(`file not found: ${path}`);
+    }
+    throw error;
+  }
 }
 
 async function main() {
@@ -72,16 +93,17 @@ async function main() {
       arg.startsWith("-") &&
       arg !== "-" &&
       arg !== "--report" &&
-      arg !== "--json"
+      arg !== "--json" &&
+      arg !== "-j"
   );
 
   if (command === "schema") {
-    const schemaJson = args.includes("--json");
+    const schemaJson = args.includes("--json") || args.includes("-j");
     const schemaUnknown = args.filter(
-      (arg) => arg.startsWith("-") && arg !== "--json"
+      (arg) => arg.startsWith("-") && arg !== "--json" && arg !== "-j"
     );
     if (positional.length > 0 || schemaUnknown.length > 0) {
-      throw new Error("schema accepts only --json");
+      throw new Error("schema accepts only --json or -j");
     }
     process.stdout.write(
       schemaJson
@@ -93,6 +115,9 @@ async function main() {
 
   if (!["sanitize", "check"].includes(command)) {
     throw new Error(`Unknown command: ${command}`);
+  }
+  if (args.includes("--json") || args.includes("-j")) {
+    throw new Error(`--json is only valid with schema (use: otel-sieve schema --json)`);
   }
   if (unknownFlags.length > 0) {
     throw new Error(`Unknown flag: ${unknownFlags[0]}`);

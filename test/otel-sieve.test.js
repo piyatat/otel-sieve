@@ -188,7 +188,7 @@ test("CLI check and schema commands have stable contracts", async () => {
 
   const schemaCli = spawnSync(
     process.execPath,
-    [join(projectRoot, "bin", "otel-sieve.js"), "schema", "--json"],
+    [join(projectRoot, "bin", "otel-sieve.js"), "schema", "-j"],
     { encoding: "utf8" }
   );
   assert.equal(schemaCli.status, 0);
